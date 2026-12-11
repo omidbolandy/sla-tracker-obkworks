@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sla.obkworks.tr/sitemap.xml

@@ -1,0 +1,36 @@
+# SLA Tracker
+
+> SLA Tracker (https://sla.obkworks.tr) is a bilingual web app for tracking service uptime, downtime incidents, and monthly service-level agreement performance. It is part of the obkworks.tr ecosystem by Omid Bolandy.
+
+## Product
+
+- Website: https://sla.obkworks.tr
+- Ecosystem / Main Domain: https://obkworks.tr
+- Application: SLA and service downtime tracker
+- Interface languages: English and Persian (Farsi), including RTL support
+- Calendar: Gregorian dates
+- Data persistence: local browser `localStorage`; data is stored in the user's browser
+
+## Features
+
+- Manage services and downtime incidents
+- Calculate monthly SLA uptime with overlap-aware incident durations
+- Review six-month SLA trend charts
+- Export monthly SLA reports as PDF
+- Light and dark themes
+
+## Technology
+
+- Vue 3
+- Vite
+- Tailwind CSS v3
+- Pinia
+
+## Maintainer
+
+- Name: Omid Bolandy
+- Email: omidbolandy@gmail.com
+- GitHub: https://github.com/omidbolandy
+- LinkedIn: https://www.linkedin.com/in/omid-bolandy
+- Telegram Bot: https://t.me/obkWorksBot
+- Ecosystem / Main Domain: https://obkworks.tr
