@@ -1,0 +1,4 @@
+Contact: mailto:omidbolandy@gmail.com
+Canonical: https://sla.obkworks.tr/.well-known/security.txt
+Preferred-Languages: en, fa
+Expires: 2027-12-31T23:59:59.000Z
