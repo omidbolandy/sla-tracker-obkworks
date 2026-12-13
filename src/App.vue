@@ -1,5 +1,7 @@
 <script setup>
 import { ref, watchEffect } from 'vue'
+import { Analytics } from '@vercel/analytics/vue'
+import BackToTopButton from './components/BackToTopButton.vue'
 import { useRoute } from 'vue-router'
 import { useLocale } from './composables/useLocale'
 
@@ -14,7 +16,7 @@ watchEffect(() => {
 		'/workspace': 'workspace',
 		'/privacy': 'privacy',
 		'/contact': 'contact',
-	}[route.path] ?? 'home'
+  }[route.path] ?? 'notFound'
 	document.title = t(`seo.${page}Title`)
 	document.querySelector('meta[name="description"]')
 		?.setAttribute('content', t(`seo.${page}Description`))
@@ -122,5 +124,7 @@ function toggleTheme() {
         </div>
       </div>
     </footer>
+    <BackToTopButton />
+    <Analytics />
   </div>
 </template>
