@@ -14,7 +14,7 @@ const props = defineProps({
 const emit = defineEmits(['save', 'close'])
 const serviceTypes = ['Server', 'Internet', 'VoIP', 'Camera', 'Other']
 const validationMessage = ref('')
-const { t } = useLocale()
+const { lang, t } = useLocale()
 const form = reactive({
 	name: '',
 	type: '',
@@ -26,17 +26,57 @@ const localizedName = computed({
 	set: (value) => { form.name = getSampleDataSourceLabel(value, t) },
 })
 
+function toContractDateDisplay(value) {
+	if (!value) return ''
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+	if (!match) return value
+	return value
+}
+
 watch(
-	() => props.service,
-	(service) => {
+	() => [props.service, lang.value],
+	([service]) => {
 		form.name = service?.name ?? ''
 		form.type = service?.type ?? ''
 		form.slaTarget = service?.slaTarget ?? ''
-		form.contractStart = service?.contractStart ?? ''
+		form.contractStart = toContractDateDisplay(service?.contractStart ?? '')
 		validationMessage.value = ''
 	},
 	{ immediate: true },
 )
+
+function parseGregorianDate(value) {
+	let year
+	let month
+	let day
+
+	if (lang.value === 'fa') {
+		const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+		if (match) {
+			year = Number(match[1])
+			month = Number(match[2])
+			day = Number(match[3])
+		} else return null
+	} else {
+		const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+		if (match) {
+			year = Number(match[1])
+			month = Number(match[2])
+			day = Number(match[3])
+		} else return null
+	}
+	const date = new Date(year, month - 1, day)
+
+	if (
+		year < 1950
+		|| year > 2040
+		|| date.getFullYear() !== year
+		|| date.getMonth() !== month - 1
+		|| date.getDate() !== day
+	) return null
+
+	return date
+}
 
 function submitForm() {
 	const name = form.name.trim()
@@ -46,16 +86,21 @@ function submitForm() {
 	}
 
 	const slaTarget = Math.min(100, Math.max(0, Number(form.slaTarget)))
-	if (!Number.isFinite(slaTarget)) {
+	if (!Number.isFinite(slaTarget) || !parseGregorianDate(form.contractStart)) {
 		validationMessage.value = t('services.validationSlaTarget')
 		return
 	}
+
+	const contractDate = parseGregorianDate(form.contractStart)
+	const contractStart = lang.value === 'fa'
+		? `${contractDate.getFullYear()}-${String(contractDate.getMonth() + 1).padStart(2, '0')}-${String(contractDate.getDate()).padStart(2, '0')}`
+		: form.contractStart
 
 	emit('save', {
 		name,
 		type: form.type,
 		slaTarget,
-		contractStart: form.contractStart,
+		contractStart,
 	})
 }
 </script>
@@ -143,6 +188,8 @@ function submitForm() {
 						v-model="form.contractStart"
 						name="contractStart"
 						type="date"
+						min="1950-01-01"
+						max="2040-12-31"
 						dir="ltr"
 						lang="en-CA"
 						required

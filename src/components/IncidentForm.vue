@@ -18,7 +18,9 @@ const validationMessage = ref('')
 const { t } = useLocale()
 const form = reactive({
 	serviceId: '',
+	startDate: '',
 	startTime: '',
+	endDate: '',
 	endTime: '',
 	reason: '',
 })
@@ -41,36 +43,82 @@ const localizedReason = computed({
 	set: (value) => { form.reason = getSampleDataSourceLabel(value, t) },
 })
 
-function toDateTimeLocal(value) {
-	if (!value) return ''
+function toDateTimeParts(value) {
+	if (!value) return { date: '', time: '' }
 	const date = new Date(value)
-	if (Number.isNaN(date.getTime())) return ''
+	if (Number.isNaN(date.getTime())) return { date: '', time: '' }
 
-	const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-	return localDate.toISOString().slice(0, 16)
+	const year = date.getFullYear()
+	const month = String(date.getMonth() + 1).padStart(2, '0')
+	const day = String(date.getDate()).padStart(2, '0')
+	const hours = String(date.getHours()).padStart(2, '0')
+	const minutes = String(date.getMinutes()).padStart(2, '0')
+
+	return { date: `${year}-${month}-${day}`, time: `${hours}:${minutes}` }
 }
 
 watch(
 	() => props.incident,
 	(incident) => {
 		form.serviceId = incident?.serviceId ?? ''
-		form.startTime = toDateTimeLocal(incident?.startTime)
-		form.endTime = toDateTimeLocal(incident?.endTime)
+		const start = toDateTimeParts(incident?.startTime)
+		const end = toDateTimeParts(incident?.endTime)
+		form.startDate = start.date
+		form.startTime = start.time
+		form.endDate = end.date
+		form.endTime = end.time
 		form.reason = incident?.reason ?? ''
 		validationMessage.value = ''
 	},
 	{ immediate: true },
 )
 
+function clampIncidentDate(event, field) {
+	const input = event.target
+	const match = /^(\d{4})([-]?)(.*)$/.exec(input.value)
+	if (!match) return
+
+	const year = Number(match[1])
+	if (year < 1950 || year > 2040) {
+		const clampedYear = String(Math.min(2040, Math.max(1950, year)))
+		const suffix = match[2] ? `${match[2]}${match[3]}` : ''
+		const clampedValue = `${clampedYear}${suffix}`
+		form[field] = clampedValue
+		input.value = clampedValue
+	}
+}
+
+function parseGregorianDateTime(dateValue, timeValue) {
+	const dateMatch = /^\d{4}-\d{2}-\d{2}$/.exec(dateValue)
+	const timeMatch = /^\d{2}:\d{2}$/.exec(timeValue)
+	if (!dateMatch || !timeMatch) return null
+
+	const [year, month, day] = dateValue.match(/^(\d{4})-(\d{2})-(\d{2})$/).slice(1).map(Number)
+	const [hour, minute] = timeValue.match(/^(\d{2}):(\d{2})$/).slice(1).map(Number)
+	const date = new Date(year, month - 1, day, hour, minute)
+
+	if (
+		year < 1950
+		|| year > 2040
+		|| date.getFullYear() !== year
+		|| date.getMonth() !== month - 1
+		|| date.getDate() !== day
+		|| date.getHours() !== hour
+		|| date.getMinutes() !== minute
+	) return null
+
+	return date
+}
+
 function submitForm() {
-	if (!form.serviceId || !form.startTime || !form.endTime) {
+	if (!form.serviceId || !form.startDate || !form.startTime || !form.endDate || !form.endTime) {
 		validationMessage.value = t('incidents.validationRequired')
 		return
 	}
 
-	const start = new Date(form.startTime)
-	const end = new Date(form.endTime)
-	if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+	const start = parseGregorianDateTime(form.startDate, form.startTime)
+	const end = parseGregorianDateTime(form.endDate, form.endTime)
+	if (!start || !end) {
 		validationMessage.value = t('incidents.validationDates')
 		return
 	}
@@ -154,33 +202,75 @@ function submitForm() {
 
 				<div class="grid gap-4 sm:grid-cols-2">
 					<div>
-						<label for="incident-start" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('incidents.start') }}</label>
-						<input
-							id="incident-start"
-							v-model="form.startTime"
-							name="startTime"
-							type="datetime-local"
-							dir="ltr"
-							lang="en-CA"
-							required
-							aria-describedby="incident-start-hint"
-							class="min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-400/20"
-						/>
+						<p class="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('incidents.start') }}</p>
+						<div class="grid grid-cols-1 gap-2">
+							<div>
+								<label for="incident-start-date" class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('incidents.startDate') }}</label>
+								<input
+									id="incident-start-date" min="1950-01-01" max="2040-12-31"
+@input="clampIncidentDate($event, 'startDate')"
+									v-model="form.startDate"
+									name="startDate"
+									type="date"
+									dir="ltr"
+									lang="en-CA"
+									required
+									aria-describedby="incident-start-hint"
+									class="min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:[color-scheme:dark] dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-400/20"
+								/>
+							</div>
+							<div>
+								<label for="incident-start-time" class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('incidents.startTime') }}</label>
+								<input
+									id="incident-start-time"
+									v-model="form.startTime"
+									name="startTime"
+									type="time"
+									step="60"
+									dir="ltr"
+									lang="en-CA"
+									required
+									aria-describedby="incident-start-hint"
+									class="min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:[color-scheme:dark] dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-400/20"
+								/>
+							</div>
+						</div>
 						<p id="incident-start-hint" class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('calendar.dateTimeHint') }}</p>
 					</div>
 					<div>
-						<label for="incident-end" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('incidents.end') }}</label>
-						<input
-							id="incident-end"
-							v-model="form.endTime"
-							name="endTime"
-							type="datetime-local"
-							dir="ltr"
-							lang="en-CA"
-							required
-							aria-describedby="incident-end-hint"
-							class="min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-400/20"
-						/>
+						<p class="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('incidents.end') }}</p>
+						<div class="grid grid-cols-1 gap-2">
+							<div>
+								<label for="incident-end-date" class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('incidents.endDate') }}</label>
+								<input
+									id="incident-end-date" min="1950-01-01" max="2040-12-31"
+@input="clampIncidentDate($event, 'endDate')"
+									v-model="form.endDate"
+									name="endDate"
+									type="date"
+									dir="ltr"
+									lang="en-CA"
+									required
+									aria-describedby="incident-end-hint"
+									class="min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:[color-scheme:dark] dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-400/20"
+								/>
+							</div>
+							<div>
+								<label for="incident-end-time" class="mb-1 block text-xs text-slate-500 dark:text-slate-400">{{ t('incidents.endTime') }}</label>
+								<input
+									id="incident-end-time"
+									v-model="form.endTime"
+									name="endTime"
+									type="time"
+									step="60"
+									dir="ltr"
+									lang="en-CA"
+									required
+									aria-describedby="incident-end-hint"
+									class="min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:[color-scheme:dark] dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-400/20"
+								/>
+							</div>
+						</div>
 						<p id="incident-end-hint" class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('calendar.dateTimeHint') }}</p>
 					</div>
 				</div>

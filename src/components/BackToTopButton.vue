@@ -52,7 +52,7 @@ onBeforeUnmount(() => {
 		type="button"
 		:aria-label="t('common.backToTop')"
 		:title="t('common.backToTop')"
-		:class="route.path === '/workspace' ? 'bottom-24' : 'bottom-6'"
+		:class="route.path === '/workspace' ? 'bottom-10' : 'bottom-10'"
 		class="fixed end-6 z-30 grid size-14 place-items-center rounded-full border border-slate-700 bg-slate-900 text-sky-300 shadow-lg shadow-slate-950/15 transition-[color,background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 motion-reduce:transition-none"
 		@click="scrollToTop"
 	>
