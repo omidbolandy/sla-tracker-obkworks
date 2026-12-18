@@ -57,7 +57,10 @@ const chartOptions = computed(() => ({
 			const locale = lang.value === 'fa' ? 'fa-IR' : 'en-US'
 			const uptime = Number(item.uptime).toLocaleString(locale, { maximumFractionDigits: 3 })
 			const target = Number(item.slaTarget).toLocaleString(locale, { maximumFractionDigits: 3 })
-			return `<div class="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-lg"><p class="font-semibold">${item.label}</p><p>${t('reports.uptime')}: <strong>${uptime}%</strong></p><p>${t('reports.slaTarget')}: <strong>${target}%</strong></p></div>`
+			if (lang.value === 'fa') {
+				return `<div dir="rtl" lang="fa" style="direction:rtl;text-align:right" class="min-w-44 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-lg"><p class="text-right font-semibold" style="direction:rtl;text-align:right">${item.label}</p><p class="flex w-full flex-row-reverse items-center justify-end gap-1 text-right"><strong style="direction:ltr;unicode-bidi:isolate">${uptime}%</strong><span>${t('reports.uptime')}</span></p><p class="flex w-full flex-row-reverse items-center justify-end gap-1 text-right"><strong style="direction:ltr;unicode-bidi:isolate">${target}%</strong><span>${t('reports.slaTarget')}</span></p></div>`
+			}
+			return `<div dir="ltr" lang="en" class="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-lg"><p class="font-semibold">${item.label}</p><p>${t('reports.uptime')}: <strong>${uptime}%</strong></p><p>${t('reports.slaTarget')}: <strong>${target}%</strong></p></div>`
 		},
 	},
 	responsive: [{

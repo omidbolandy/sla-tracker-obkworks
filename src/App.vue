@@ -84,7 +84,7 @@ function toggleTheme() {
     </main>
 
     <footer class="border-t border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-      <div class="mx-auto max-w-7xl px-6">
+      <div class="mx-auto max-w-7xl px-6 md:px-10 xl:px-6">
         <div class="flex flex-col items-center justify-between gap-5 py-6 sm:flex-row">
           <nav class="flex items-center gap-5 text-sm" aria-label="Footer navigation">
             <RouterLink to="/workspace" class="hover:text-sky-400">{{ t('nav.workspace') }}</RouterLink>
